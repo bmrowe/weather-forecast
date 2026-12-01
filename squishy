@@ -1,9 +1,0 @@
-Main "driver.lua"
-
-Module "drivers-common-public.global.lib" "drivers-common-public/global/lib.lua"
-Module "drivers-common-public.global.timer" "drivers-common-public/global/timer.lua"
-Module "drivers-common-public.global.url" "drivers-common-public/global/url.lua"
-Module "drivers-common-public.module.json" "drivers-common-public/module/json.lua"
-Module "drivers-common-public.module.metrics" "drivers-common-public/module/metrics.lua"
-
-Output "driver.lua.squished"
