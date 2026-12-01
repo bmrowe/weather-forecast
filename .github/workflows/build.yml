@@ -86,7 +86,10 @@ jobs:
       - name: Build
         run: make build
         env:
-          REQUIRE_SECRETS: ${{ github.ref_type == 'tag' && '1' || '' }}
+          # Local patch: the template's build secrets only feed DriverCentral features
+          # (lib.support-code, DC docs), and this repo builds oss only, so a tag build
+          # must not require them. copier update reverts this; re-apply it.
+          REQUIRE_SECRETS: ''
           SUPPORT_CODE_SECRET: ${{ secrets.SUPPORT_CODE_SECRET }}
           SUPPORT_PHONE: ${{ secrets.SUPPORT_PHONE }}
           SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
