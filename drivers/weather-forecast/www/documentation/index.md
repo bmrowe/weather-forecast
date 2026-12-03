@@ -27,26 +27,46 @@ ______________________________________________________________________
 
 # <span style="color:#4FA3D1">Properties and variables</span>
 
-The driver publishes today's high/low, "feels like" high/low, the **remaining**
-overnight low (the coldest point from now until the next sunrise, taken from the
-hourly series rather than the calendar-day minimum), rain chance/total/hours,
-max wind and gust, UV index, weather code, sunrise/sunset, daylight minutes, and
-current temperature, feels-like, wind, gust and cloud cover. Each is available
-both as a read-only property and as a driver variable.
+Each value is published twice: as a read-only property, which shows it with its
+unit in Composer, and as a driver variable, which holds the plain value for
+programming (for example, *If CURRENT_TEMP > 50*). Units follow the
+**Temperature Unit** property: Fahrenheit uses °F, mph and inches; Celsius uses
+°C, km/h and mm (cm for snow).
 
-It also publishes:
-
-| Variable                         | Type    | Meaning                                                               |
-| -------------------------------- | ------- | --------------------------------------------------------------------- |
-| `CURRENT_HUMIDITY`               | Number  | Relative humidity now, in %                                           |
-| `CURRENT_CONDITIONS`             | String  | Current conditions as text, such as "Partly Cloudy" or "Light Rain"   |
-| `CURRENT_WEATHER_CODE`           | Number  | Current WMO weather code (`WEATHER_CODE` is the day's code)           |
-| `CURRENT_PRECIP`                 | Number  | Precipitation in the current interval, in inches (mm in Celsius mode) |
-| `IS_RAINING`                     | Boolean | True when rain is falling now; stays false for snow                   |
-| `IS_DAY`                         | Boolean | True between sunrise and sunset                                       |
-| `TODAY_SNOW`                     | Number  | Today's snowfall, in inches (cm in Celsius mode)                      |
-| `TOMORROW_HIGH` / `TOMORROW_LOW` | Number  | Tomorrow's high and low                                               |
-| `TOMORROW_RAIN_CHANCE`           | Number  | Tomorrow's highest chance of precipitation, in %                      |
+| Variable                   | Property                 | Type   | Meaning                                                         |
+| -------------------------- | ------------------------ | ------ | --------------------------------------------------------------- |
+| `CURRENT_TEMP`             | Current Temp             | Number | Temperature now                                                 |
+| `CURRENT_FEELS_LIKE`       | Current Feels Like       | Number | Feels-like temperature now                                      |
+| `CURRENT_HUMIDITY`         | Current Humidity         | Number | Relative humidity now, %                                        |
+| `CURRENT_WIND`             | Current Wind             | Number | Wind speed now                                                  |
+| `CURRENT_GUST`             | Current Gust             | Number | Wind gust now                                                   |
+| `CURRENT_CLOUD_COVER`      | Cloud Cover              | Number | Cloud cover now, %                                              |
+| `CURRENT_PRECIP`           | Current Precipitation    | Number | Precipitation in the current interval                           |
+| `CURRENT_CONDITIONS`       | Current Conditions       | String | Conditions now as text, such as "Partly Cloudy" or "Light Rain" |
+| `CURRENT_WEATHER_CODE`     | Current Weather Code     | Number | WMO weather code now                                            |
+| `IS_RAINING`               | Raining Now              | Bool   | True while rain is falling; stays false for snow                |
+| `IS_DAY`                   | Daytime                  | Bool   | True between sunrise and sunset                                 |
+| `TODAY_HIGH`               | Today High               | Number | Today's high                                                    |
+| `TODAY_LOW`                | Today Low                | Number | Today's low (calendar day)                                      |
+| `FEELS_LIKE_HIGH`          | Feels Like High          | Number | Today's feels-like high                                         |
+| `FEELS_LIKE_LOW`           | Feels Like Low           | Number | Today's feels-like low                                          |
+| `REMAINING_LOW`            | Remaining Low            | Number | Coldest point from now until the next sunrise                   |
+| `REMAINING_FEELS_LIKE_LOW` | Remaining Feels Like Low | Number | Coldest feels-like point from now until the next sunrise        |
+| `RAIN_CHANCE`              | Rain Chance              | Number | Today's highest chance of precipitation, %                      |
+| `RAIN_TOTAL`               | Rain Total               | Number | Today's total precipitation                                     |
+| `RAIN_HOURS`               | Rain Hours               | Number | Hours with precipitation today                                  |
+| `TODAY_SNOW`               | Snow Total               | Number | Today's snowfall                                                |
+| `MAX_WIND`                 | Max Wind                 | Number | Today's highest wind speed                                      |
+| `MAX_GUST`                 | Max Gust                 | Number | Today's highest wind gust                                       |
+| `UV_INDEX`                 | UV Index                 | Number | Today's highest UV index                                        |
+| `WEATHER_CODE`             | Weather Code             | Number | WMO weather code for the day                                    |
+| `TOMORROW_HIGH`            | Tomorrow High            | Number | Tomorrow's high                                                 |
+| `TOMORROW_LOW`             | Tomorrow Low             | Number | Tomorrow's low                                                  |
+| `TOMORROW_RAIN_CHANCE`     | Tomorrow Rain Chance     | Number | Tomorrow's highest chance of precipitation, %                   |
+| `SUNRISE`                  | Sunrise                  | String | Today's sunrise, `YYYY-MM-DD HH:MM`                             |
+| `SUNSET`                   | Sunset                   | String | Today's sunset, `YYYY-MM-DD HH:MM`                              |
+| `DAYLIGHT_MINUTES`         | Daylight (min)           | Number | Minutes of daylight today                                       |
+| `LAST_UPDATE`              | Last Update              | String | When the last successful update finished                        |
 
 ______________________________________________________________________
 
