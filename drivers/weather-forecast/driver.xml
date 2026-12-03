@@ -199,6 +199,66 @@
         <default>--</default>
         <readonly>true</readonly>
       </property>
+      <property>
+        <name>Current Humidity:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Current Conditions:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Current Weather Code:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Current Precipitation:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Raining Now:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Daytime:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Snow Total:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Tomorrow High:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Tomorrow Low:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
+      <property>
+        <name>Tomorrow Rain Chance:</name>
+        <type>STRING</type>
+        <default>--</default>
+        <readonly>true</readonly>
+      </property>
     </properties>
   </config>
 

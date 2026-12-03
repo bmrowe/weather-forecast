@@ -19,3 +19,12 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 -->
 
 ## Unreleased
+
+## v20261202 - 2026-12-02
+
+### Added
+
+- New variables and properties: current humidity, current conditions (as text
+  and as a weather code), current precipitation, `IS_RAINING`, `IS_DAY`, today's
+  snowfall, and tomorrow's high, low and rain chance. Existing variables are
+  unchanged.

@@ -40,6 +40,44 @@ function SetVar(name, value)
   end
 end
 
+-- WMO weather interpretation codes, as Open-Meteo returns them in weather_code.
+local WEATHER_CODE_TEXT = {
+  [0] = "Clear",
+  [1] = "Mainly Clear",
+  [2] = "Partly Cloudy",
+  [3] = "Overcast",
+  [45] = "Fog",
+  [48] = "Freezing Fog",
+  [51] = "Light Drizzle",
+  [53] = "Drizzle",
+  [55] = "Heavy Drizzle",
+  [56] = "Light Freezing Drizzle",
+  [57] = "Freezing Drizzle",
+  [61] = "Light Rain",
+  [63] = "Rain",
+  [65] = "Heavy Rain",
+  [66] = "Light Freezing Rain",
+  [67] = "Freezing Rain",
+  [71] = "Light Snow",
+  [73] = "Snow",
+  [75] = "Heavy Snow",
+  [77] = "Snow Grains",
+  [80] = "Light Rain Showers",
+  [81] = "Rain Showers",
+  [82] = "Heavy Rain Showers",
+  [85] = "Light Snow Showers",
+  [86] = "Snow Showers",
+  [95] = "Thunderstorm",
+  [96] = "Thunderstorm with Hail",
+  [99] = "Thunderstorm with Heavy Hail",
+}
+
+-- Codes that mean liquid rain is falling (drizzle, rain, rain showers, thunderstorms).
+-- Snow codes are left out, so IS_RAINING stays false during snowfall.
+local function IsRainCode(code)
+  return (code >= 51 and code <= 67) or (code >= 80 and code <= 82) or code >= 95
+end
+
 function OnDriverLateInit()
   local function ensureVar(name, default, kind)
     if not (Variables and Variables[name]) then
@@ -68,6 +106,16 @@ function OnDriverLateInit()
   ensureVar("CURRENT_WIND", "0", "NUMBER")
   ensureVar("CURRENT_GUST", "0", "NUMBER")
   ensureVar("CURRENT_CLOUD_COVER", "0", "NUMBER")
+  ensureVar("CURRENT_HUMIDITY", "0", "NUMBER")
+  ensureVar("CURRENT_WEATHER_CODE", "0", "NUMBER")
+  ensureVar("CURRENT_CONDITIONS", "", "STRING")
+  ensureVar("CURRENT_PRECIP", "0", "NUMBER")
+  ensureVar("IS_RAINING", "0", "BOOL")
+  ensureVar("IS_DAY", "0", "BOOL")
+  ensureVar("TODAY_SNOW", "0", "NUMBER")
+  ensureVar("TOMORROW_HIGH", "0", "NUMBER")
+  ensureVar("TOMORROW_LOW", "0", "NUMBER")
+  ensureVar("TOMORROW_RAIN_CHANCE", "0", "NUMBER")
   ensureVar("LAST_UPDATE", "Never", "STRING")
 
   StartUpdateTimer()
@@ -129,15 +177,17 @@ function FetchWeather(isRetry)
 
   local dailyParams = "temperature_2m_max,temperature_2m_min,"
     .. "apparent_temperature_max,apparent_temperature_min,"
-    .. "precipitation_probability_max,precipitation_sum,precipitation_hours,"
+    .. "precipitation_probability_max,precipitation_sum,precipitation_hours,snowfall_sum,"
     .. "wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,weather_code,"
     .. "sunrise,sunset,daylight_duration"
 
   local hourlyParams = "temperature_2m,apparent_temperature"
-  local currentParams = "temperature_2m,apparent_temperature,wind_speed_10m," .. "wind_gusts_10m,cloud_cover"
+  local currentParams = "temperature_2m,apparent_temperature,wind_speed_10m,"
+    .. "wind_gusts_10m,cloud_cover,relative_humidity_2m,weather_code,"
+    .. "precipitation,rain,showers,is_day"
 
   -- forecast_days=2 so the overnight low can see past midnight into tomorrow's
-  -- dawn. Every daily field below still reads index [1], which remains today.
+  -- dawn. Daily fields read index [1] for today and [2] for tomorrow.
   local url = "https://api.open-meteo.com/v1/forecast?latitude="
     .. lat
     .. "&longitude="
@@ -292,6 +342,20 @@ function CheckResponse(strError, responseCode, tHeaders, data, context, url)
   local maxGust = safeNumber(d.wind_gusts_10m_max and d.wind_gusts_10m_max[1], 0)
   local uv = safeNumber(d.uv_index_max and d.uv_index_max[1], 0)
   local weatherCode = safeNumber(d.weather_code and d.weather_code[1], 0)
+  local snowTotal = safeNumber(d.snowfall_sum and d.snowfall_sum[1], 0)
+
+  -- Tomorrow is index [2]. Left nil when missing, so a short response doesn't
+  -- overwrite the last good value with a fake 0 degree forecast.
+  local function tomorrow(series)
+    local v = series and series[2]
+    if type(v) == "number" then
+      return v
+    end
+    return nil
+  end
+  local tomorrowHigh = tomorrow(d.temperature_2m_max)
+  local tomorrowLow = tomorrow(d.temperature_2m_min)
+  local tomorrowRainChance = tomorrow(d.precipitation_probability_max)
 
   local sunriseIso = d.sunrise and d.sunrise[1] or ""
   local sunsetIso = d.sunset and d.sunset[1] or ""
@@ -381,6 +445,13 @@ function CheckResponse(strError, responseCode, tHeaders, data, context, url)
   local currentWind = 0
   local currentGust = 0
   local currentCloudCover = 0
+  -- The newer current values stay nil when the API leaves them out, and are then
+  -- not written, so IS_DAY or IS_RAINING never flip on a partial response.
+  local currentHumidity = nil
+  local currentCode = nil
+  local currentPrecip = nil
+  local isRaining = nil
+  local isDay = nil
 
   if tData.current then
     local cw = tData.current
@@ -389,12 +460,39 @@ function CheckResponse(strError, responseCode, tHeaders, data, context, url)
     currentWind = safeNumber(cw.wind_speed_10m, 0)
     currentGust = safeNumber(cw.wind_gusts_10m, 0)
     currentCloudCover = safeNumber(cw.cloud_cover, 0)
+
+    if type(cw.relative_humidity_2m) == "number" then
+      currentHumidity = round(cw.relative_humidity_2m)
+    end
+    if type(cw.weather_code) == "number" then
+      currentCode = cw.weather_code
+    end
+    if type(cw.precipitation) == "number" then
+      currentPrecip = cw.precipitation
+    end
+    if type(cw.is_day) == "number" then
+      isDay = cw.is_day == 1
+    end
+    -- Raining: measured liquid rain in the current interval, or a rain weather code.
+    local liquid = safeNumber(cw.rain, 0) + safeNumber(cw.showers, 0)
+    if currentCode ~= nil or type(cw.rain) == "number" or type(cw.showers) == "number" then
+      isRaining = liquid > 0 or (currentCode ~= nil and IsRainCode(currentCode))
+    end
   else
     wdbg("Current weather data unavailable")
   end
 
   local distLabel = (Properties["Temperature Unit"] == "Celsius") and " km/h" or " mph"
   local rainLabel = (Properties["Temperature Unit"] == "Celsius") and " mm" or " in"
+  -- Open-Meteo reports snowfall in cm for metric and inches for imperial.
+  local snowLabel = (Properties["Temperature Unit"] == "Celsius") and " cm" or " in"
+
+  local function boolVar(b)
+    return b and "1" or "0"
+  end
+  local function yesNo(b)
+    return b and "Yes" or "No"
+  end
 
   -- Update properties
   SetProp("Last Update:", updatedAt)
@@ -419,6 +517,32 @@ function CheckResponse(strError, responseCode, tHeaders, data, context, url)
   SetProp("Current Wind:", currentWind .. distLabel)
   SetProp("Current Gust:", currentGust .. distLabel)
   SetProp("Cloud Cover:", currentCloudCover .. "%")
+  SetProp("Snow Total:", snowTotal .. snowLabel)
+  if currentHumidity ~= nil then
+    SetProp("Current Humidity:", currentHumidity .. "%")
+  end
+  if currentCode ~= nil then
+    SetProp("Current Conditions:", WEATHER_CODE_TEXT[currentCode] or "Unknown")
+    SetProp("Current Weather Code:", currentCode)
+  end
+  if currentPrecip ~= nil then
+    SetProp("Current Precipitation:", currentPrecip .. rainLabel)
+  end
+  if isRaining ~= nil then
+    SetProp("Raining Now:", yesNo(isRaining))
+  end
+  if isDay ~= nil then
+    SetProp("Daytime:", yesNo(isDay))
+  end
+  if tomorrowHigh ~= nil then
+    SetProp("Tomorrow High:", round(tomorrowHigh) .. "°")
+  end
+  if tomorrowLow ~= nil then
+    SetProp("Tomorrow Low:", round(tomorrowLow) .. "°")
+  end
+  if tomorrowRainChance ~= nil then
+    SetProp("Tomorrow Rain Chance:", tomorrowRainChance .. "%")
+  end
 
   -- Update variables
   SetVar("LAST_UPDATE", updatedAt)
@@ -443,6 +567,32 @@ function CheckResponse(strError, responseCode, tHeaders, data, context, url)
   SetVar("CURRENT_WIND", currentWind)
   SetVar("CURRENT_GUST", currentGust)
   SetVar("CURRENT_CLOUD_COVER", currentCloudCover)
+  SetVar("TODAY_SNOW", snowTotal)
+  if currentHumidity ~= nil then
+    SetVar("CURRENT_HUMIDITY", currentHumidity)
+  end
+  if currentCode ~= nil then
+    SetVar("CURRENT_WEATHER_CODE", currentCode)
+    SetVar("CURRENT_CONDITIONS", WEATHER_CODE_TEXT[currentCode] or "Unknown")
+  end
+  if currentPrecip ~= nil then
+    SetVar("CURRENT_PRECIP", currentPrecip)
+  end
+  if isRaining ~= nil then
+    SetVar("IS_RAINING", boolVar(isRaining))
+  end
+  if isDay ~= nil then
+    SetVar("IS_DAY", boolVar(isDay))
+  end
+  if tomorrowHigh ~= nil then
+    SetVar("TOMORROW_HIGH", round(tomorrowHigh))
+  end
+  if tomorrowLow ~= nil then
+    SetVar("TOMORROW_LOW", round(tomorrowLow))
+  end
+  if tomorrowRainChance ~= nil then
+    SetVar("TOMORROW_RAIN_CHANCE", tomorrowRainChance)
+  end
 
   wdbg("Weather Updated Successfully")
   C4:FireEvent("Weather Updated")

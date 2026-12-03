@@ -34,6 +34,20 @@ max wind and gust, UV index, weather code, sunrise/sunset, daylight minutes, and
 current temperature, feels-like, wind, gust and cloud cover. Each is available
 both as a read-only property and as a driver variable.
 
+It also publishes:
+
+| Variable                         | Type    | Meaning                                                               |
+| -------------------------------- | ------- | --------------------------------------------------------------------- |
+| `CURRENT_HUMIDITY`               | Number  | Relative humidity now, in %                                           |
+| `CURRENT_CONDITIONS`             | String  | Current conditions as text, such as "Partly Cloudy" or "Light Rain"   |
+| `CURRENT_WEATHER_CODE`           | Number  | Current WMO weather code (`WEATHER_CODE` is the day's code)           |
+| `CURRENT_PRECIP`                 | Number  | Precipitation in the current interval, in inches (mm in Celsius mode) |
+| `IS_RAINING`                     | Boolean | True when rain is falling now; stays false for snow                   |
+| `IS_DAY`                         | Boolean | True between sunrise and sunset                                       |
+| `TODAY_SNOW`                     | Number  | Today's snowfall, in inches (cm in Celsius mode)                      |
+| `TOMORROW_HIGH` / `TOMORROW_LOW` | Number  | Tomorrow's high and low                                               |
+| `TOMORROW_RAIN_CHANCE`           | Number  | Tomorrow's highest chance of precipitation, in %                      |
+
 ______________________________________________________________________
 
 # <span style="color:#4FA3D1">Programming</span>
